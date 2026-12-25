@@ -1,116 +1,122 @@
 # baskr
 
-baskr is an open-source server–client literature monitor. A baskr Server watches academic sources and flags papers that relate to your research questions, assumptions, and notes. You read its feed from the desktop app or any web browser.
+**baskr watches new research papers and tells you which ones matter to your work, and why.**
 
-**Illustrative flag** · **EXTENDS**  
-Reason: The paper tests the same sampling method in winter, when the original study collected no observations.  
-Matched context: “Does seasonal coverage change our estimate of species richness?”
+You write down your research questions, assumptions, and notes. baskr checks PubMed, arXiv, bioRxiv, medRxiv, and OpenAlex for new papers, compares each one with what you wrote, and puts the relevant ones in your feed.
 
-Version 0.2.0, unreleased. [What changed](CHANGELOG.md)
+It is open source and you run it yourself: a server on a computer you control, and a desktop app or web browser to read the feed.
 
-## Server and clients
+[Website](https://www.baskr.net) · [Setup guides](#setup-guides) · [Quick start](#quick-start) · [Changelog](CHANGELOG.md)
 
-| Part | What it does | Where it runs |
-| --- | --- | --- |
-| **baskr Server** | Collects papers, compares them with each workspace's context, and stores the results. | Docker on Windows, macOS, or Linux: your computer, a lab machine, or a VPS |
-| **Desktop app** | Shows the feed, and keeps access tokens encrypted with the system keychain. | Windows, macOS, and Linux |
-| **Web client** | Shows the same feed in a browser. | A hosted page, or a local copy on your computer |
+![The baskr feed in the desktop app, connected to a server](docs/guides/images/connect/connected-feed.png)
 
-One server is enough for a whole lab. Each person has a separate workspace, and a client can save several servers. See the [architecture overview](docs/architecture.md).
+Every flagged paper shows the reason it was chosen and the note it matched. The papers in this picture are examples.
 
-## Get the project
+## Setup guides
 
-Download and extract the project, or clone it with Git.
+Each guide shows every step with screenshots.
+
+| Guide | Use it to |
+| --- | --- |
+| **1. [Install a server](docs/guides/server-installer.md)** | Set up the server with the five-step wizard |
+| **2. [Install a client](docs/guides/client-installer.md)** | Set up the desktop app or the local web client |
+| **3. [Connect them](docs/guides/connecting-server-and-client.md)** | Sign in, add more servers, and invite other people |
+
+If someone already runs a server for you, start with guide 2.
+
+## Quick start
+
+### 1. Get the project
 
 ```sh
 git clone https://github.com/will-hamlin/baskr-code.git baskr
 cd baskr
 ```
 
-Run the commands below in that folder.
+You can also download it as a ZIP file from GitHub and extract it. Run the commands below in that folder.
 
-## 1. Install a baskr Server
+### 2. Install the server
 
-Skip this step if someone already runs a server for you. You need Docker with Compose v2, Python 3.11 or newer, and a funded Anthropic API key.
+You need:
 
-**macOS or Linux**
+- Docker with Compose v2
+- Python 3.11 or newer
+- An Anthropic API key with credit
 
-```sh
-bash installers/server/install-server.sh
-```
+| System | Command |
+| --- | --- |
+| macOS or Linux | `bash installers/server/install-server.sh` |
+| Windows | `.\installers\server\install-server.cmd` |
 
-**Windows**
+A setup wizard opens in your browser. At the end it gives you an operator token, an invite code, and a `baskr://connect` link. Save the token: it cannot be shown again.
 
-```powershell
-.\installers\server\install-server.cmd
-```
+No browser on that machine? Add `--cli` to answer the same questions in the terminal.
 
-This opens a five-step Setup Wizard in your browser. It finishes with an operator token, a single-use invite code, and a `baskr://connect` link. On a machine without a browser, add `--cli` to answer the same questions in the terminal, or `--non-interactive` to use flags and environment variables.
+### 3. Install a client
 
-[Server installer guide, with screenshots](docs/guides/server-installer.md) · [All server options](installers/server/README.md)
-
-## 2. Install a client
-
-The desktop app needs Node.js 22.12 or newer to build.
+You need Node.js 22.12 or newer.
 
 | Client | macOS or Linux | Windows |
 | --- | --- | --- |
 | Desktop app | `bash installers/client/install-client.sh` | `.\installers\client\install-client.cmd` |
 | Local web client | `bash installers/client/install-web-client.sh` | `.\installers\client\install-web-client.cmd` |
 
-The `release-installers` workflow also builds `.exe`, `.dmg`, `.AppImage`, and `.deb` files for every version tag and stores them as workflow artifacts. They are not signed yet, so Windows and macOS warn before the first start.
+There are no ready-made downloads yet, so these commands build the client on your computer.
 
-[Client installer guide, with screenshots](docs/guides/client-installer.md) · [All client options](installers/client/README.md)
+### 4. Connect
 
-## 3. Connect
+1. Open the client and enter the server's address, or paste the `baskr://connect` link.
+2. Redeem your invite code, or paste an access token.
+3. Save the access token you receive. The server cannot recover it.
 
-Open the `baskr://connect` link in the installed desktop app, or enter the server address on the connect screen. Then redeem an invite code or paste an access token. Save the token you receive: the server stores only its hash, so it cannot be recovered.
+A web client also needs its own address listed in the server's `CORS_ALLOWED_ORIGINS` setting. The desktop app does not.
 
-A web client can connect only if the server lists its address in `CORS_ALLOWED_ORIGINS`. The desktop app does not need this.
+### Only for you, on one computer?
 
-[Connecting server and client, with screenshots](docs/guides/connecting-server-and-client.md)
+This starts the server and its web page together at http://127.0.0.1:5173, without sign-in. Only that computer can open it. You need Docker Engine 28 or newer with Compose v2, and an Anthropic API key.
 
-## Run everything on one computer
+| System | Command |
+| --- | --- |
+| macOS or Linux | `bash setup.sh` |
+| Windows | `.\setup.cmd` |
 
-For a single-user setup without sign-in, `setup.sh` and `setup.cmd` still start the server and its web page together at http://127.0.0.1:5173. You need Docker Engine 28.0.0 or newer with Compose v2, and an Anthropic API key.
-
-```sh
-bash setup.sh      # macOS or Linux
-```
-
-```powershell
-.\setup.cmd        # Windows
-```
-
-Only that computer can open it. See the [installation guide](docs/install.md) for updates, backups, and troubleshooting.
+The [installation reference](docs/install.md) covers updates, backups, and troubleshooting.
 
 ## How it works
 
-1. Add a research question or a note to your workspace.
-2. The server polls PubMed, arXiv, bioRxiv, medRxiv, and OpenAlex, and removes duplicate papers.
-3. It compares each paper's embedding with workspace context to find candidate matches.
-4. Claude classifies each candidate as answers, extends, contradicts, or background. Workspace settings determine which labels reach the feed.
-5. Read the reason and matched context, record relevance, or save papers for export.
+1. You add research questions or notes to your workspace.
+2. The server collects new papers and removes duplicates.
+3. It compares each paper with your notes to find possible matches.
+4. Claude labels each match: **answers**, **extends**, **contradicts**, or **background**.
+5. You read the paper with its reason, mark whether it was relevant, and save or export it.
+
+One server is enough for a whole lab. Each person has a separate workspace, and a client can save several servers. The [architecture overview](docs/architecture.md) has the details.
 
 ## Where your data goes
 
-Clients send workspace context, uploads, and actions to the server you connect to, which stores them in its PostgreSQL database. If you run the server, that database and the API keys are yours.
+Your notes and saved papers are stored in the database of the server you connect to. If you run the server, that data stays with you, except for what these services receive:
 
-- **Anthropic** receives candidate paper text and workspace context for classification. Claude can also process extracted PDF text.
-- **Embeddings** run on the server with local Ollama by default. If the operator chooses OpenAI, paper text and workspace context are sent to OpenAI. The backend on its own, without an installer, defaults to OpenAI.
-- **Academic sources** receive the configured search criteria, and the contact email if one is set.
-- **A mail relay** receives the recipient address and digest content if you enable email digests.
+| Service | What it receives |
+| --- | --- |
+| Anthropic | Paper text, and the notes from your workspace, to label matches. It can also receive text from PDFs. |
+| OpenAI | Paper text and your notes, only if you choose OpenAI for embeddings. The installers use local Ollama by default. |
+| Paper sources | Your search criteria, and a contact email if you set one |
+| Your mail server | Addresses and digest content, only if you turn on email digests |
 
-On a server with sign-in, workspaces must acknowledge the research-data disclosure before submitting research. Workspace settings offer a ZIP export and deletion by exact workspace name, and saved papers export as CSL-JSON or Markdown. See the [operator guide](docs/operating-server.md) for retention details.
+You can export or delete a workspace from its settings.
 
-## Configuration and status
+## Status
 
-See the [backend environment example](backend/.env.example), [backend settings](backend/app/config.py), [server stack](compose.server.yml), [single-computer stack](compose.yml), and [shared-server guide](docs/operating-server.md).
+Version 0.2.0 is an early version. Email delivery and restoring a production backup have not been tested for this version. If you build desktop installers, they are not signed, so Windows and macOS show a warning the first time you open them.
 
-This is an early, unreleased version. Live mail delivery and recovery from a production backup have not been verified for this release.
+## More documentation
 
-[Changelog](CHANGELOG.md) · [Contributing and DCO sign-off](CONTRIBUTING.md) · [Security reporting](SECURITY.md) · [AGPL-3.0 licence](LICENSE)
+| For | Read |
+| --- | --- |
+| Running a server for other people | [Shared server guide](docs/operating-server.md) |
+| All installer options | [Server](installers/server/README.md) · [Client](installers/client/README.md) |
+| Settings | [Example settings file](backend/.env.example) |
+| Contributing and local development | [Contributing guide](CONTRIBUTING.md) |
+| Reporting a security problem | [Security policy](SECURITY.md) |
 
-## Local backend dependencies
-
-From `backend/`, run `pip install -r requirements.txt` for local development on Windows or macOS. Docker and Linux CI install the hash-checked `requirements.lock`.
+baskr is licensed under the [AGPL-3.0](LICENSE).
