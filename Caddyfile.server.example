@@ -1,0 +1,42 @@
+# Automatic HTTPS for baskr Server.
+#
+# The server installer renders this template to Caddyfile.server. To do it by
+# hand, copy the file and replace the placeholder site address below with your
+# domain. The domain must point at this computer, and ports 80 and 443 must be
+# reachable from the internet so Caddy can obtain a certificate.
+{
+	# This is the default logger. It receives the access log and any proxy
+	# errors, so both pass through the same filter.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				# Keep the path only. Links to /api/digests/confirm and
+				# /api/digests/unsubscribe carry a token in the query string.
+				request>uri regexp [?].*$ ""
+				request>headers>Referer delete
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				resp_headers>Location delete
+			}
+		}
+	}
+}
+
+<your-domain.example.org> {
+	log
+	encode zstd gzip
+
+	# "defer" applies these after the proxied response arrives, so each header
+	# is sent once even when the server already sets it.
+	header {
+		X-Frame-Options "DENY"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "frame-ancestors 'none'"
+		defer
+	}
+
+	reverse_proxy server:8000
+}

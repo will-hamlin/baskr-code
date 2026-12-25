@@ -1,0 +1,77 @@
+name: baskr-local
+services:
+  postgres:
+    network_mode: service:ollama
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: baskr
+      POSTGRES_DB: baskr
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "baskr"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    network_mode: service:ollama
+    environment:
+      REDIS_ARGS: "--bind 127.0.0.1"
+    image: redis/redis-stack-server:latest
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-e", "FT._LIST"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  ollama:
+    ports: ["127.0.0.1:5173:80"]
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+    volumes: [models:/root/.ollama]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  backend:
+    command: ["uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8000"]
+    build: backend
+    network_mode: service:ollama
+    env_file: backend/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:baskr@127.0.0.1:5432/baskr
+      DATABASE_SSL: disable
+      REDIS_URL: redis://127.0.0.1:6379
+      AUTH_DISABLED: "true"
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      EMBEDDING_PROVIDER: ollama
+      EMBEDDING_MODEL: nomic-embed-text
+      EMBEDDING_DIMS: "768"
+      OLLAMA_URL: http://127.0.0.1:11434
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      # The other services live in the Ollama network namespace. If Ollama
+      # restarts, the backend must restart with it or it loses its network.
+      ollama: {condition: service_healthy, restart: true}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 5s
+      timeout: 4s
+      retries: 60
+  frontend:
+    build: frontend/user-platform
+    network_mode: service:ollama
+    depends_on:
+      backend: {condition: service_healthy, restart: true}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/api/health"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+volumes:
+  pgdata:
+  redisdata:
+  models:

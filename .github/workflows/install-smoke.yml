@@ -1,0 +1,112 @@
+name: Install smoke
+on:
+  pull_request:
+    branches: [dev, main]
+    paths:
+      - 'setup.*'
+      - compose.yml
+      - compose.server.yml
+      - Caddyfile.server.example
+      - 'installers/server/**'
+      - '**/Dockerfile'
+      - 'frontend/user-platform/**'
+      - 'backend/**'
+      - .github/workflows/install-smoke.yml
+  workflow_dispatch:
+  schedule:
+    - cron: '19 6 * * 1'
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Install on a fresh runner
+        env:
+          ANTHROPIC_API_KEY: fake-ci-key-never-valid
+        run: |
+          cat > compose.override.yml <<'YAML'
+          services:
+            backend:
+              environment:
+                SOURCES_ENABLED: ""
+                BACKFILL_ENABLED: "false"
+                AUTO_QUESTIONS_ENABLED: "false"
+          YAML
+          bash setup.sh </dev/null
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/user-platform/package-lock.json
+      - name: Exercise the empty workspace in Chromium
+        working-directory: frontend/user-platform
+        env:
+          SELF_HOST: '1'
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npx playwright test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: self-host-browser-report
+          path: frontend/user-platform/playwright-report/
+      - name: Verify local workspace after an Ollama restart
+        run: |
+          docker compose restart ollama
+          docker compose up -d --wait --wait-timeout 120
+          base=http://127.0.0.1:5173
+          for service in $(docker compose config --services); do
+            cid=$(docker compose ps -q "$service")
+            test "$(docker inspect -f '{{.State.Health.Status}}' "$cid")" = healthy
+          done
+          docker inspect $(docker compose ps -q) | jq -e '[.[].HostConfig.PortBindings // {} | to_entries[] | [.key, .value]] == [["80/tcp",[{"HostIp":"127.0.0.1","HostPort":"5173"}]]]'
+          for path in / /api/health; do
+            headers=$(curl -sSI "$base$path" | tr -d '\r')
+            grep -Fxiq "Content-Security-Policy: frame-ancestors 'none'" <<< "$headers"
+            grep -Fxiq "X-Frame-Options: DENY" <<< "$headers"
+            grep -Fxiq "X-Content-Type-Options: nosniff" <<< "$headers"
+            grep -Fxiq "Referrer-Policy: no-referrer" <<< "$headers"
+          done
+          curl -fsS "$base/api/health"
+          curl -fsS "$base/" | grep 'id="root"'
+          curl -fsS "$base/api/auth/session" | jq -e '.tenant.id == "default"'
+          docker compose logs backend | grep 'Redis Search capability check passed'
+          id=$(curl -fsS --json '{"text":"Installer smoke test"}' "$base/api/context/text" | jq -er .id)
+          key=$(docker compose exec -T redis redis-cli --scan --pattern "*ctxvec:$id")
+          test "$(docker compose exec -T redis redis-cli HSTRLEN "$key" embedding)" = 3072
+          docker compose down
+          docker compose up -d --wait
+          curl -fsS "$base/api/context" | jq -e --arg id "$id" 'any(.items[]; .id == $id and .text == "Installer smoke test")'
+      - if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install, check, and reinstall a baskr server
+        run: bash installers/server/tests/smoke.sh
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Parse and dry-run the Windows launcher
+        shell: powershell
+        run: |
+          $errors = $null
+          [Management.Automation.Language.Parser]::ParseFile("$PWD/setup.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { throw ($errors -join [Environment]::NewLine) }
+          .\setup.cmd -DryRun

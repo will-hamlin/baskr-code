@@ -1,0 +1,19 @@
+{
+  "name": "baskr-e2e",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "test:web": "playwright test --project web",
+    "test:desktop": "playwright test --project desktop"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^24.9.0",
+    "typescript": "^5.9.3"
+  }
+}

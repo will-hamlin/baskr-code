@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1c1e22" />
+      <stop offset="55%" stop-color="#16181b" />
+      <stop offset="100%" stop-color="#16181b" />
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1600" height="900" fill="url(#water)" />
+
+  <!-- Bubbles -->
+  <g fill="none" stroke="#7a7e85">
+    <circle cx="120" cy="620" r="5" stroke-opacity="0.4" stroke-width="1.6" />
+    <circle cx="185" cy="480" r="8" stroke-opacity="0.45" stroke-width="1.8" />
+    <circle cx="150" cy="330" r="4" stroke-opacity="0.35" stroke-width="1.4" />
+    <circle cx="330" cy="150" r="6" stroke-opacity="0.4" stroke-width="1.6" />
+    <circle cx="470" cy="360" r="10" stroke-opacity="0.5" stroke-width="2" />
+    <circle cx="520" cy="80" r="4" stroke-opacity="0.35" stroke-width="1.4" />
+    <circle cx="640" cy="240" r="5" stroke-opacity="0.4" stroke-width="1.6" />
+    <circle cx="760" cy="60" r="7" stroke-opacity="0.4" stroke-width="1.8" />
+    <circle cx="880" cy="200" r="4" stroke-opacity="0.3" stroke-width="1.4" />
+    <circle cx="960" cy="420" r="9" stroke-opacity="0.45" stroke-width="1.8" />
+    <circle cx="1040" cy="130" r="5" stroke-opacity="0.35" stroke-width="1.5" />
+    <circle cx="1150" cy="300" r="12" stroke-opacity="0.5" stroke-width="2.2" />
+    <circle cx="1230" cy="500" r="6" stroke-opacity="0.4" stroke-width="1.6" />
+    <circle cx="1320" cy="180" r="5" stroke-opacity="0.35" stroke-width="1.5" />
+    <circle cx="1420" cy="380" r="8" stroke-opacity="0.45" stroke-width="1.8" />
+    <circle cx="1500" cy="150" r="4" stroke-opacity="0.3" stroke-width="1.4" />
+    <circle cx="1010" cy="620" r="6" stroke-opacity="0.4" stroke-width="1.6" />
+    <circle cx="700" cy="580" r="4" stroke-opacity="0.3" stroke-width="1.4" />
+  </g>
+  <!-- glossy highlight dots on the larger bubbles -->
+  <g fill="#9498a0" opacity="0.35">
+    <circle cx="1146" cy="296" r="2.6" />
+    <circle cx="467" cy="357" r="2.2" />
+    <circle cx="182" cy="477" r="1.8" />
+  </g>
+
+  <!-- Seafloor sand band -->
+  <path d="M0,845 C 220,800 360,830 520,812 C 700,792 860,824 1040,806
+           C 1220,790 1380,818 1600,800 L 1600,900 L 0,900 Z" fill="#2c2f33" />
+
+  <!-- Left cluster: rock + flame coral + fan coral + seaweed -->
+  <g>
+    <ellipse cx="140" cy="856" rx="92" ry="34" fill="#34383d" />
+    <path d="M96,860 C 88,790 70,760 92,700 C 100,750 112,760 108,700
+             C 122,750 128,758 122,706 C 138,752 142,762 132,712
+             C 150,758 150,772 138,822 C 128,850 110,860 96,860 Z"
+          fill="#3a3e44" />
+    <g stroke="#3a3e44" stroke-width="5" fill="none" stroke-linecap="round">
+      <path d="M232,858 C 224,806 214,778 190,744" />
+      <path d="M248,860 C 246,800 250,764 232,722" />
+      <path d="M266,860 C 272,806 284,776 274,736" />
+      <path d="M284,862 C 296,814 316,792 318,752" />
+    </g>
+    <path d="M198,862 C 190,700 202,600 224,520 C 232,610 218,700 232,862 Z" fill="#34383d" opacity="0.9" />
+    <path d="M236,864 C 232,730 248,650 276,580 C 280,660 262,740 268,864 Z" fill="#3a3e44" opacity="0.85" />
+  </g>
+
+  <!-- small greenery tufts -->
+  <g fill="#2c2f33">
+    <path d="M400,858 C 396,822 388,800 372,784 C 382,806 388,822 392,858 Z" />
+    <path d="M420,860 C 420,818 428,794 442,772 C 436,798 430,822 432,860 Z" />
+    <path d="M1088,858 C 1084,822 1076,800 1060,784 C 1070,806 1076,822 1080,858 Z" />
+  </g>
+
+  <!-- Right cluster: anemone (rounded fingers) + fern frond + seaweed -->
+  <g>
+    <!-- Anemone: five rounded-top fingers, tips domed rather than pointed -->
+    <g fill="#3a3e44">
+      <path d="M1320,866 C1316,806 1320,758 1332,744 C1336,738 1340,738 1344,744 C1356,758 1356,806 1352,866 Z" />
+      <path d="M1346,866 C1341,798 1344,748 1358,728 C1363,721 1368,721 1373,728 C1385,748 1382,800 1378,866 Z" />
+      <path d="M1374,866 C1368,794 1372,738 1388,716 C1393,709 1399,709 1404,716 C1418,738 1414,796 1408,866 Z" />
+      <path d="M1402,866 C1397,800 1400,750 1414,730 C1419,723 1424,723 1429,730 C1441,750 1438,802 1434,866 Z" />
+      <path d="M1428,866 C1424,808 1428,764 1440,748 C1444,742 1448,742 1452,748 C1462,764 1464,808 1460,866 Z" />
+    </g>
+    <g fill="#5a5e64" opacity="0.3">
+      <circle cx="1338" cy="748" r="3.5" />
+      <circle cx="1365" cy="732" r="3.5" />
+      <circle cx="1391" cy="720" r="3.5" />
+      <circle cx="1417" cy="734" r="3.5" />
+      <circle cx="1444" cy="752" r="3.5" />
+    </g>
+
+    <!-- Fern frond: tapered stem + paired leaflets, one cohesive silhouette -->
+    <g fill="#34383d">
+      <path d="M1497,866 C1495,780 1497,680 1500,590 C1503,680 1505,780 1503,866 Z" />
+      <path d="M1500,840 Q1486.5,817.5 1445,795 Q1458.5,817.5 1500,840 Z" />
+      <path d="M1500,840 Q1541.5,817.5 1555,795 Q1513.5,817.5 1500,840 Z" />
+      <path d="M1500,800 Q1488,780 1452,760 Q1464,780 1500,800 Z" />
+      <path d="M1500,800 Q1536,780 1548,760 Q1512,780 1500,800 Z" />
+      <path d="M1500,760 Q1490,742 1458,724 Q1468,742 1500,760 Z" />
+      <path d="M1500,760 Q1532,742 1542,724 Q1510,742 1500,760 Z" />
+      <path d="M1500,720 Q1491,704 1464,688 Q1473,704 1500,720 Z" />
+      <path d="M1500,720 Q1527,704 1536,688 Q1509,704 1500,720 Z" />
+      <path d="M1500,680 Q1493,666 1470,652 Q1477,666 1500,680 Z" />
+      <path d="M1500,680 Q1523,666 1530,652 Q1507,666 1500,680 Z" />
+      <path d="M1500,640 Q1494,628 1476,616 Q1482,628 1500,640 Z" />
+      <path d="M1500,640 Q1518,628 1524,616 Q1506,628 1500,640 Z" />
+    </g>
+
+    <path d="M1560,864 C1552,760 1564,660 1588,586 C1596,676 1584,762 1592,864 Z" fill="#3a3e44" opacity="0.9" />
+  </g>
+</svg>

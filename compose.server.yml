@@ -1,0 +1,121 @@
+# baskr Server: the backend and its data stores, without a web client.
+#
+# Use the server installer (installers/server/) to write .env.server and start
+# this stack. To run Compose yourself, always pass the same env file:
+#
+#   docker compose -f compose.server.yml --env-file .env.server ps
+#
+# Only the server port is published, on 127.0.0.1 unless SERVER_BIND_HOST says
+# otherwise. Postgres, Redis, and Ollama are reachable on baskr-net only. Caddy
+# is on baskr-proxy only, so it can reach the server but not the data stores.
+# Run one copy of the server per database: the scheduler is in-process.
+name: baskr-server
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run the server installer to set POSTGRES_PASSWORD}
+      POSTGRES_DB: baskr
+    volumes:
+      - baskr_pgdata:/var/lib/postgresql/data
+    networks: [baskr-net]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "baskr"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis/redis-stack-server:latest
+    volumes:
+      - baskr_redisdata:/data
+    networks: [baskr-net]
+    healthcheck:
+      # Fails on plain Redis: the vector indexes need the search module.
+      test: ["CMD", "redis-cli", "-e", "FT._LIST"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - baskr_models:/root/.ollama
+    networks: [baskr-net]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  server:
+    build: ./backend
+    # With local embeddings, OLLAMA_URL in this file is http://ollama:11434.
+    env_file: ${BASKR_SERVER_ENV:-./.env.server}
+    ports:
+      - "${SERVER_BIND_HOST:-127.0.0.1}:${SERVER_PORT:-8000}:8000"
+    networks: [baskr-net, baskr-proxy]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # /api/health answers 200 even when a dependency is down, so read the body.
+      # Keep this script identical to HEALTH_CHECK in server_installer.py.
+      test:
+        - CMD
+        - python
+        - "-c"
+        - |
+          import json, sys, urllib.request
+          with urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=3) as reply:
+              data = json.load(reply)
+          if not (data.get("status") == "ok" and data.get("postgres") == "up"
+                  and data.get("redis") == "up" and data.get("scheduler") == "running"):
+              sys.exit("The server is not ready: " + json.dumps(data))
+      interval: 5s
+      timeout: 4s
+      retries: 60
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["tls"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ${BASKR_CADDYFILE:-./Caddyfile.server}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      baskr-proxy:
+        # The server trusts forwarded client addresses from this address only.
+        # It must match FORWARDED_ALLOW_IPS in .env.server.
+        ipv4_address: 172.31.240.10
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  baskr_pgdata:
+  baskr_redisdata:
+  baskr_models:
+  caddy_data:
+  caddy_config:
+
+networks:
+  baskr-net:
+    driver: bridge
+  baskr-proxy:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.240.0/28

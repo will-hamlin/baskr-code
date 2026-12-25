@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/pdfs/
+tests/
+.pytest_cache/
+*.md
+# Offline eval harness — not needed in the runtime image d.
+# (scripts/ is kept: issue_tenant_token etc. are run as in-container ops commands.)
+eval/
+results.json

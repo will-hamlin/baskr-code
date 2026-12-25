@@ -1,0 +1,235 @@
+# Tests the server and the clients that connect to it: the installers, the
+# desktop client, and both clients against real servers. The full server
+# installation is in install-smoke.yml.
+name: server-client
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  installers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+      # The tests that need the backend or a database run in ci.yml.
+      - name: Test the server installer
+        run: |
+          python -m pip install pytest pyyaml
+          python -m pytest -q -rs installers/server/tests
+      - name: Parse and dry-run the client scripts
+        if: runner.os != 'Windows' && !cancelled()
+        run: |
+          node --check installers/client/serve-web-client.mjs
+          # The system Bash: version 3.2 on macOS.
+          for script in installers/client/*.sh; do /bin/bash -n "$script"; done
+          /bin/bash installers/client/install-client.sh --dry-run
+          /bin/bash installers/client/install-client.sh --build-installer --dry-run
+          /bin/bash installers/client/install-web-client.sh --dry-run
+          /bin/bash installers/client/install-web-client.sh --server https://baskr.example.org --port 4180 --no-open --dry-run
+          if /bin/bash installers/client/install-web-client.sh --server https://user:pass@baskr.example.org --dry-run; then
+            echo "An address with credentials was accepted." >&2
+            exit 1
+          fi
+      - name: Parse and dry-run the client scripts on Windows
+        if: runner.os == 'Windows' && !cancelled()
+        # Windows PowerShell 5.1, which the .cmd launchers use.
+        shell: powershell
+        run: |
+          function Confirm-ExitCode([int]$Expected) {
+            if ($LASTEXITCODE -ne $Expected) { throw "Expected exit code $Expected, got $LASTEXITCODE." }
+          }
+          node --check installers/client/serve-web-client.mjs
+          Confirm-ExitCode 0
+          foreach ($script in Get-ChildItem installers\client\*.ps1) {
+            $errors = $null
+            [Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { throw ($errors -join [Environment]::NewLine) }
+          }
+          .\installers\client\install-client.cmd -DryRun
+          Confirm-ExitCode 0
+          .\installers\client\install-client.cmd -BuildInstaller -DryRun
+          Confirm-ExitCode 0
+          .\installers\client\install-web-client.cmd -DryRun
+          Confirm-ExitCode 0
+          .\installers\client\install-web-client.cmd -Server https://baskr.example.org -Port 4180 -NoOpen -DryRun
+          Confirm-ExitCode 0
+          # The refusal is written to stderr, which must not stop this step.
+          $ErrorActionPreference = 'Continue'
+          .\installers\client\install-web-client.cmd -Server https://user:pass@baskr.example.org -DryRun
+          Confirm-ExitCode 1
+          exit 0
+
+  # Both clients against two servers, each with a real PostgreSQL database and
+  # a real Redis Stack of its own.
+  e2e-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis-alpha:
+        image: redis/redis-stack-server:latest
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli -e FT._LIST"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis-beta:
+        image: redis/redis-stack-server:latest
+        ports:
+          - 6380:6379
+        options: >-
+          --health-cmd "redis-cli -e FT._LIST"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      E2E_PYTHON: python
+      E2E_DATABASE_URL: postgresql://postgres:test@127.0.0.1:5432/postgres
+      E2E_REDIS_URLS: redis://127.0.0.1:6379,redis://127.0.0.1:6380
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/user-platform/package-lock.json
+            client/desktop/package-lock.json
+            e2e/package-lock.json
+      - name: Install the backend
+        run: python -m pip install --require-hashes -r backend/requirements.lock
+      - name: Build the web client
+        working-directory: frontend/user-platform
+        run: |
+          npm ci
+          npm run build
+      - name: Build and test the desktop client
+        working-directory: client/desktop
+        run: |
+          npm ci
+          npm run build
+          xvfb-run -a npm test
+      - name: Install the browser
+        working-directory: e2e
+        run: |
+          npm ci
+          npm run typecheck
+          npx playwright install --with-deps --only-shell chromium
+      - name: Allow Electron's sandbox
+        # Ubuntu restricts it for programs without an AppArmor profile. The
+        # installed .deb has one; a development build does not.
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Test both clients against real servers
+        working-directory: e2e
+        run: xvfb-run -a npm test
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: e2e-linux-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+
+  # Windows encrypts tokens differently and passes links to the client
+  # differently. Runners have PostgreSQL but cannot run Redis Stack, so this
+  # job uses the small substitute in e2e/support/redis_substitute.py.
+  e2e-windows-desktop:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        # PowerShell would only report the last command of a step.
+        shell: bash
+    env:
+      E2E_PYTHON: python
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            frontend/user-platform/package-lock.json
+            client/desktop/package-lock.json
+            e2e/package-lock.json
+      - name: Install the backend
+        # requirements.lock is for Linux. The substitute needs fakeredis.
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Build the web client
+        working-directory: frontend/user-platform
+        run: |
+          npm ci
+          npm run build
+      - name: Build and test the desktop client
+        working-directory: client/desktop
+        run: |
+          npm ci
+          npm run build
+          npm test
+      - name: Test the desktop client against real servers
+        working-directory: e2e
+        run: |
+          npm ci
+          E2E_PG_BIN="$PGBIN" npm run test:desktop
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: e2e-windows-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/

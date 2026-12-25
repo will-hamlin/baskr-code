@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Hanken Grotesk as the app-wide default font. */
+@layer base {
+  html {
+    font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+/* App-wide background — a monochrome underwater scene (light rays, bubbles,
+   a sandy floor with silhouetted coral/seaweed) built from the same dark
+   palette as everything else (tailwind.config.js `colors`), fixed behind the
+   scrollable page content. Page-level wrappers drop their opaque `bg-bg` fill
+   so this shows through; component surfaces (cards, inputs, modals) keep
+   their own solid background and are unaffected. */
+body {
+  min-height: 100vh;
+  background-color: #16181b;
+  background-image: url("/ocean-bg.svg");
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+/* Search pill — now spans the centre column of the nav (width is driven by the
+   grid, not a fixed value). Colours ease on hover/focus; the icon stays pinned
+   left via justify-content:flex-start. */
+.search-pill {
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+/* Lab Context main-panel scrollbar — handoff §"Main Panel". */
+.lc-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.lc-scroll::-webkit-scrollbar-thumb {
+  background: #34383d;
+  border-radius: 5px;
+}
+
+/* Page-load entrance — one orchestrated sequence: the greeting rises, the paper
+   covers deal in (staggered via inline animation-delay), captions settle last.
+   `both` holds the start frame before the delay so nothing flashes early. */
+@keyframes baskr-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.baskr-rise {
+  animation: baskr-rise 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+/* Covers "settle" — a hair of overshoot so they land like a placed page. */
+.baskr-deal {
+  animation: baskr-rise 0.55s cubic-bezier(0.34, 1.2, 0.64, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .baskr-rise,
+  .baskr-deal {
+    animation: none;
+  }
+}

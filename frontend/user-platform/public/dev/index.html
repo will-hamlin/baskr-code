@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>baskr · dev dashboard</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1c2230;
+      --border: #2a3140;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --ok: #3fb950;
+      --degraded: #d29922;
+      --down: #f85149;
+      --unconfigured: #6e7681;
+      --accent: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    header h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+    header .sub { color: var(--muted); font-size: 12px; }
+    .spacer { flex: 1; }
+    .overall {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; font-weight: 600; font-size: 13px;
+      border: 1px solid var(--border);
+    }
+    .controls { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 12px;
+    }
+    button:hover { border-color: var(--accent); }
+    main { padding: 24px 28px; max-width: 1200px; margin: 0 auto; }
+    section { margin-bottom: 32px; }
+    h2 {
+      font-size: 12px; text-transform: uppercase; letter-spacing: .8px;
+      color: var(--muted); margin: 0 0 12px; font-weight: 600;
+    }
+    .grid { display: grid; gap: 12px; }
+    .status-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .metric-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .status-card { display: flex; align-items: flex-start; gap: 12px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.degraded { background: var(--degraded); box-shadow: 0 0 8px var(--degraded); }
+    .dot.down { background: var(--down); box-shadow: 0 0 8px var(--down); }
+    .dot.unconfigured { background: var(--unconfigured); }
+    .status-body { min-width: 0; }
+    .status-name { font-weight: 600; }
+    .status-detail { color: var(--muted); font-size: 12px; word-break: break-word; }
+    .status-latency { color: var(--muted); font-size: 11px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+    .metric-label { color: var(--muted); font-size: 12px; }
+    .metric-value { font-size: 26px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .metric-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+    .bars { display: flex; flex-direction: column; gap: 8px; }
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 10px; }
+    .bar-track { background: var(--panel-2); border-radius: 6px; height: 18px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 6px; transition: width .4s ease; }
+    .bar-label { font-size: 12px; }
+    .bar-num { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted); }
+    .ANSWERS { background: var(--ok); }
+    .EXTENDS { background: var(--accent); }
+    .CONTRADICTS { background: var(--degraded); }
+    .BACKGROUND { background: var(--unconfigured); }
+
+    .config-table { width: 100%; border-collapse: collapse; }
+    .config-table td { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .config-table td:first-child { color: var(--muted); width: 220px; }
+    .config-table tr:last-child td { border-bottom: none; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .banner {
+      background: rgba(248,81,73,.12); border: 1px solid var(--down);
+      color: #ffb3ad; padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px;
+    }
+    .hidden { display: none; }
+    .connbar {
+      display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+      padding: 10px 28px; background: var(--panel-2);
+      border-bottom: 1px solid var(--border); font-size: 12px;
+    }
+    .connbar label { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+    .connbar input {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 5px 8px; font: inherit;
+    }
+    .connbar button {
+      background: var(--accent); color: #06121f; border: none; border-radius: 6px;
+      padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer;
+    }
+    .conn-hint { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>baskr · dev dashboard</h1>
+      <div class="sub">connection statuses &amp; pipeline metrics</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <span id="updated">—</span>
+      <label><input type="checkbox" id="auto" checked /> auto-refresh (10s)</label>
+      <button id="refresh">Refresh now</button>
+    </div>
+    <div class="overall" id="overall"><span class="dot unconfigured"></span> loading…</div>
+  </header>
+
+  <div class="connbar">
+    <label>Backend
+      <input id="cfg-base" type="text" size="46"
+        placeholder="https://baskr.example.org  (blank = same origin)" />
+    </label>
+    <label>Token
+      <input id="cfg-token" type="password" size="26" placeholder="bearer token" />
+    </label>
+    <button id="cfg-save">Connect</button>
+    <span id="cfg-hint" class="conn-hint"></span>
+  </div>
+
+  <main>
+    <div id="error-banner" class="banner hidden"></div>
+
+    <section>
+      <h2>Infrastructure &amp; APIs</h2>
+      <div class="grid status-grid" id="infra"></div>
+    </section>
+
+    <section>
+      <h2>Paper sources</h2>
+      <div class="grid status-grid" id="sources"></div>
+    </section>
+
+    <section>
+      <h2>Pipeline metrics</h2>
+      <div class="grid metric-grid" id="metrics"></div>
+    </section>
+
+    <section>
+      <h2>Label distribution (flagged papers)</h2>
+      <div class="card"><div class="bars" id="labels"></div></div>
+    </section>
+
+    <section>
+      <h2>Configuration</h2>
+      <div class="card"><table class="config-table"><tbody id="config"></tbody></table></div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const fmt = (n) => (n ?? 0).toLocaleString();
+
+    // --- Connection config: point the dashboard at a backend + attach a token.
+    // The backend address persists, but the bearer token is session-only so it
+    // disappears when the browser session closes. Blank base = same-origin.
+    // The /api/dev/* endpoints are bearer-gated. When using a separate backend,
+    // this page's origin must be present in CORS_ALLOWED_ORIGINS.
+    const LS_BASE = "baskr:dev:base", SS_TOKEN = "baskr:dev:token";
+    const getBase = () => (localStorage.getItem(LS_BASE) || "").replace(/\/+$/, "");
+    const getToken = () => sessionStorage.getItem(SS_TOKEN) || "";
+
+    async function authFetch(path) {
+      const headers = {};
+      const t = getToken();
+      if (t) headers["Authorization"] = "Bearer " + t;
+      const r = await fetch(getBase() + path, { headers });
+      if (r.status === 401)
+        throw new Error("401 Unauthorized — enter a valid bearer token above and press Connect.");
+      if (!r.ok) throw new Error(`${path} → HTTP ${r.status}`);
+      return r;
+    }
+
+    function updateHint() {
+      $("cfg-hint").textContent = "→ " + (getBase() || "(same origin)") +
+        " · " + (getToken() ? "token set" : "no token");
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[ch]);
+    }
+
+    function statusCard(c) {
+      const lat = c.latency_ms != null ? `<div class="status-latency">${escapeHtml(c.latency_ms)} ms</div>` : "";
+      return `<div class="card status-card">
+        <div class="dot ${escapeHtml(c.status)}"></div>
+        <div class="status-body">
+          <div class="status-name">${escapeHtml(c.name)}</div>
+          <div class="status-detail">${escapeHtml(c.detail)}</div>
+          ${lat}
+        </div>
+      </div>`;
+    }
+
+    function metricCard(label, value, sub) {
+      return `<div class="card">
+        <div class="metric-label">${escapeHtml(label)}</div>
+        <div class="metric-value">${escapeHtml(value)}</div>
+        ${sub ? `<div class="metric-sub">${escapeHtml(sub)}</div>` : ""}
+      </div>`;
+    }
+
+    async function loadStatus() {
+      const r = await authFetch("/api/dev/status");
+      const d = await r.json();
+
+      const o = $("overall");
+      const txt = { ok: "All systems go", degraded: "Degraded", down: "Issues detected" }[d.overall] || d.overall;
+      o.innerHTML = `<span class="dot ${escapeHtml(d.overall)}"></span> ${escapeHtml(txt)}`;
+
+      $("infra").innerHTML = d.infrastructure.map(statusCard).join("");
+      $("sources").innerHTML = d.sources.map(statusCard).join("");
+
+      const c = d.config;
+      $("config").innerHTML = [
+        ["Redis URL", `<code>${escapeHtml(c.redis_url)}</code>`],
+        ["Poll interval", `${escapeHtml(c.poll_interval_seconds)}s`],
+        ["Vector threshold", escapeHtml(c.vector_threshold)],
+        ["Sources enabled", `<code>${escapeHtml(c.sources_enabled.join(", ") || "none")}</code>`],
+        ["PDF handling", escapeHtml(c.pdf_handling)],
+      ].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+    }
+
+    async function loadMetrics() {
+      const r = await authFetch("/api/dev/metrics");
+      const d = await r.json();
+      const banner = $("error-banner");
+      if (!d.redis_ok) {
+        banner.textContent = "Redis unavailable — metrics cannot be read. " + (d.error || "");
+        banner.classList.remove("hidden");
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      const k = d.counters, q = d.queues || {};
+      const lastRun = d.last_run ? new Date(d.last_run).toLocaleString() : "never";
+      const dur = d.last_run_duration_s != null ? `${d.last_run_duration_s}s duration` : "";
+
+      $("metrics").innerHTML = [
+        metricCard("Papers scanned", fmt(k.papers_scanned)),
+        metricCard("Papers flagged", fmt(k.papers_flagged), `${(d.flag_rate * 100).toFixed(1)}% flag rate`),
+        metricCard("Discarded (pre-filter)", fmt(k.papers_discarded_prefilter)),
+        metricCard("Discarded (LLM)", fmt(k.papers_discarded_llm)),
+        metricCard("Abstracts recovered", fmt(k.abstracts_resolved_real + k.abstracts_resolved_synthetic), `${fmt(k.abstracts_resolved_synthetic)} from temporary PDF analysis`),
+        metricCard("Pending review", fmt(q.flagged_pending)),
+        metricCard("Archived", fmt(q.archived)),
+        metricCard("Context items", fmt(q.context_items)),
+        metricCard("DOIs seen", fmt(q.seen_dois)),
+        metricCard("Last ingestion run", lastRun, dur),
+      ].join("");
+
+      const labels = d.labels || {};
+      const max = Math.max(1, ...Object.values(labels));
+      $("labels").innerHTML = ["ANSWERS", "EXTENDS", "CONTRADICTS", "BACKGROUND"].map((l) => {
+        const v = labels[l] || 0;
+        const pct = (v / max) * 100;
+        return `<div class="bar-row">
+          <div class="bar-label">${l}</div>
+          <div class="bar-track"><div class="bar-fill ${l}" style="width:${pct}%"></div></div>
+          <div class="bar-num">${escapeHtml(fmt(v))}</div>
+        </div>`;
+      }).join("");
+    }
+
+    async function refresh() {
+      try {
+        await Promise.all([loadStatus(), loadMetrics()]);
+        $("updated").textContent = "updated " + new Date().toLocaleTimeString();
+      } catch (e) {
+        const banner = $("error-banner");
+        banner.textContent = "Failed to reach the dev API: " + e.message;
+        banner.classList.remove("hidden");
+      }
+    }
+
+    let timer = null;
+    function schedule() {
+      if (timer) clearInterval(timer);
+      if ($("auto").checked) timer = setInterval(refresh, 10000);
+    }
+    $("refresh").addEventListener("click", refresh);
+    $("auto").addEventListener("change", schedule);
+
+    // Connection config: populate from storage, save + reconnect on Connect.
+    $("cfg-base").value = localStorage.getItem(LS_BASE) || "";
+    $("cfg-token").value = sessionStorage.getItem(SS_TOKEN) || "";
+    $("cfg-save").addEventListener("click", () => {
+      localStorage.setItem(LS_BASE, $("cfg-base").value.trim());
+      sessionStorage.setItem(SS_TOKEN, $("cfg-token").value.trim());
+      updateHint();
+      refresh();
+    });
+    updateHint();
+
+    refresh();
+    schedule();
+  </script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest
+pytest-asyncio
+fakeredis
+# Offline eval harness (backend/eval/run_eval.py): numpy cosine, no RediSearch.
+numpy

@@ -1,0 +1,25 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+pydantic-settings>=2
+# redisvl 0.22 requires redis-py <8; pin both together to avoid the
+# indexDefinition/index_definition module break seen with mismatched versions.
+redis[hiredis]>=5,<8
+redisvl>=0.22,<0.23
+# Pinned: the batch (messages.batches) and prompt-caching (system block-list +
+# cache_control) surfaces used by the Stage-2 classifier are stable at this version.
+anthropic==0.116.0
+openai
+apscheduler
+# Postgres (Supabase) durable system-of-record.
+asyncpg>=0.29
+pymupdf
+httpx
+python-multipart
+# Rate limiting on the money endpoints (deploy playbook Phase 1c). In-process
+# counters (limits' default memory backend) — sufficient for the single backend
+# instance baskr runs.
+slowapi>=0.1.9
+# Offline language normalization and conservative metadata fallback.
+langdetect==1.0.9
+pycountry==24.6.1

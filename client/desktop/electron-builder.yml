@@ -1,0 +1,54 @@
+appId: org.baskr.client
+productName: baskr
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+  - assets/**/*
+extraResources:
+  - from: ../../frontend/user-platform/dist
+    to: web-dist
+protocols:
+  - name: baskr Connection Link
+    schemes:
+      - baskr
+# The release workflow uploads the files. Without this, electron-builder tries
+# to publish to GitHub by itself whenever it builds a tag.
+publish: null
+
+win:
+  target:
+    - nsis
+    - portable
+  icon: assets/icon.ico
+nsis:
+  include: installer/uninstall.nsh
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  artifactName: baskr-Client-Setup-${version}.${ext}
+portable:
+  artifactName: baskr-Client-Portable-${version}.${ext}
+
+mac:
+  target:
+    - dmg
+    - zip
+  icon: assets/icon.png
+  category: public.app-category.education
+  artifactName: baskr-Client-${version}-${arch}.${ext}
+  # Ad-hoc signature: Apple Silicon refuses to run a bundle with none at all.
+  # Replace both lines once the project has a Developer ID certificate.
+  identity: "-"
+  hardenedRuntime: false
+
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: assets/icon.png
+  category: Education
+  maintainer: baskr contributors <noreply@baskr.invalid>
+  artifactName: baskr-Client-${version}-${arch}.${ext}
