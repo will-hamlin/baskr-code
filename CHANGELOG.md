@@ -22,6 +22,7 @@ baskr is now a server that you install once and clients that connect to it.
 
 ### Changed
 
+- The landing page is shorter. It explains how baskr works, how to set it up, and links to GitHub and the guides.
 - The landing page, README, and installation guide lead with the server and client installers. `setup.sh` and `setup.cmd` still run everything on one computer.
 - API requests from the browser and the desktop client share one transport, and each stays pinned to the server and session it started in.
 

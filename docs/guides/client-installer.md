@@ -132,7 +132,7 @@ The local web client only serves the page, so there is no baskr server at its ow
 
 Without a server address, the client opens on the baskr start page. Select **Connect to a server**.
 
-![Web client start page with the buttons "Connect to a server" and "Install server & client"](images/client/web-client-start.png)
+![Web client start page with the links "Get baskr on GitHub", "See how to set it up", and "Connect to a server"](images/client/web-client-start.png)
 
 **Allow the client's address on the server.** The operator has to add `http://127.0.0.1:4173`, or the port you chose, to `CORS_ALLOWED_ORIGINS`. See [what a browser needs](connecting-server-and-client.md#what-a-browser-needs).
 

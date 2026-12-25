@@ -3,16 +3,13 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import "./landing.css";
 import {
   CLIENT_GUIDE_URL,
-  CLIENT_INSTALLER_DOC_URL,
   CONNECT_GUIDE_URL,
   CONNECT_HASH,
-  CONTRIBUTING_URL,
   INSTALL_DOC_URL,
   LICENSE_URL,
   REPO_URL,
   SECURITY_URL,
   SERVER_GUIDE_URL,
-  SERVER_INSTALLER_DOC_URL,
   SIGN_IN_HASH,
 } from "./links";
 
@@ -30,62 +27,39 @@ interface ExampleFlag {
 const EXAMPLE: ExampleFlag[] = [
   {
     label: "Answers",
-    title:
-      "Gut-derived propionate crosses the blood-brain barrier and restores microglial phagocytosis in aged mice",
+    title: "Gut-derived propionate restores microglial phagocytosis in aged mice",
     source: "bioRxiv",
-    reason:
-      "Reports a direct mechanism by which a microbial metabolite alters microglial function, which is the open question in your context.",
-    context:
-      "How do short-chain fatty acids from the gut change microglial behaviour in the ageing brain?",
+    reason: "Shows how a microbial metabolite changes microglial function, which is your open question.",
+    context: "How do short-chain fatty acids from the gut change microglia in the ageing brain?",
   },
   {
     label: "Extends",
-    title:
-      "A single-nucleus atlas of microglial states across 14 mouse brain regions",
+    title: "A single-nucleus atlas of microglial states across 14 mouse brain regions",
     source: "PubMed",
-    reason:
-      "Adds region-resolved microglial states to the cortical dataset your work relies on. Method and markers are reusable.",
-    context:
-      "We profile microglial activation states in cortex with single-nucleus RNA-seq.",
+    reason: "Adds 13 regions to the cortical data your work relies on.",
+    context: "We profile microglial activation in cortex with single-nucleus RNA-seq.",
   },
   {
     label: "Contradicts",
-    title:
-      "Germ-free mice show no deficit in microglial maturation under controlled diet",
+    title: "Germ-free mice show normal microglial maturation under controlled diet",
     source: "medRxiv",
-    reason:
-      "Finds normal maturation without a microbiome once diet is controlled, against the assumption stated in your context.",
-    context:
-      "Assumption: a complex microbiome is required for normal microglial maturation.",
+    reason: "Finds normal maturation without a microbiome, against your assumption.",
+    context: "A complex microbiome is required for normal microglial maturation.",
   },
-];
-
-const POINTS = [
-  ["Open source", "AGPL-3.0"],
-  ["Server–client", "Run one server, connect anywhere"],
-  ["Reasoned", "Every flag says why"],
-  ["Private", "Your database, your keys"],
-];
-
-const SERVER_PARTS = [
-  ["PostgreSQL", "Research context, flags, and feedback"],
-  ["Redis Stack", "Vector search and cached embeddings"],
-  ["Embeddings", "Local Ollama, or OpenAI with your key"],
-  ["Classification", "Claude, with your Anthropic key"],
 ];
 
 const STEPS = [
   {
-    title: "Describe your work",
-    body: "From any client, write the questions you are chasing, the findings you rely on, and the assumptions you want challenged. Or upload a paper, or import a reference library.",
+    title: "You describe your work",
+    body: "Write down your questions, findings, and assumptions. You can also upload a paper or import a reference library.",
   },
   {
-    title: "The server reads what is published",
-    body: "It compares new papers from PubMed, arXiv, bioRxiv, medRxiv, and OpenAlex with your context, and a language model reads the close ones. It keeps going when no client is open.",
+    title: "Your server reads new papers",
+    body: "It compares each one with your notes. Claude then reads the close matches and decides how they relate to your work.",
   },
   {
-    title: "Review a short feed",
-    body: "Open the desktop app or a browser. Only papers that bear on your work are there, each with a label, the reason, and the context it matched. Save what is useful. Dismiss the rest.",
+    title: "You review a short feed",
+    body: "Each paper comes with a reason and the note it matched. Save the useful ones and dismiss the rest.",
   },
 ];
 
@@ -104,12 +78,6 @@ function Relation({ label }: { label: Label }) {
   );
 }
 
-const LABELS: [Label, string][] = [
-  ["Answers", "Addresses one of your open questions."],
-  ["Extends", "Builds on your direction with a new method, dataset, or result."],
-  ["Contradicts", "Challenges an assumption or finding you depend on."],
-];
-
 const GET_CODE = { "Any system": `git clone ${REPO_URL}.git baskr\ncd baskr` };
 
 const SERVER_INSTALL = {
@@ -118,53 +86,26 @@ const SERVER_INSTALL = {
 };
 
 const CLIENT_INSTALL = {
-  "Desktop (macOS / Linux)": "bash installers/client/install-client.sh",
-  "Desktop (Windows)": ".\\installers\\client\\install-client.cmd",
-  "Web client (local)": "bash installers/client/install-web-client.sh",
+  "macOS / Linux": "bash installers/client/install-client.sh",
+  Windows: ".\\installers\\client\\install-client.cmd",
 };
-
-const GUIDES = [
-  {
-    title: "Server installer guide",
-    href: SERVER_GUIDE_URL,
-    body: "Five-step Setup Wizard, Docker stack, and HTTPS proxy.",
-  },
-  {
-    title: "Client installer guide",
-    href: CLIENT_GUIDE_URL,
-    body: "Windows, macOS, and Linux desktop app, plus local web client.",
-  },
-  {
-    title: "Connecting server and client",
-    href: CONNECT_GUIDE_URL,
-    body: "baskr://connect links, invites, token security, and troubleshooting.",
-  },
-];
 
 const QUESTIONS = [
   {
-    q: "How is this different from a PubMed or Scholar alert?",
-    a: "An alert matches keywords. baskr compares each paper with what you wrote about your own work and tells you whether it answers, extends, or contradicts it, and why. It only watches, and never answers questions about the literature.",
+    q: "How is this different from a journal alert?",
+    a: "An alert matches keywords. baskr compares each paper with what you wrote about your own work, and says why it matters.",
   },
   {
-    q: "Do I need both a server and a client?",
-    a: "Someone runs the server, and everyone reads from a client. One server is enough for a whole lab: each person gets a separate workspace and connects from the desktop app or a browser. On your own, run both on the same computer.",
+    q: "What does it cost?",
+    a: "baskr is free. You pay Anthropic for the papers Claude reads, through your own API key.",
   },
   {
-    q: "How are access tokens kept safe?",
-    a: "The desktop app encrypts tokens with your system keychain and ties each one to the server that issued it, so it is never sent to another. Without a keychain, it forgets them when it closes. Browsers keep a separate sign-in for each server. New people join by invite only.",
+    q: "Where do my notes go?",
+    a: "They are stored on your server. It sends them to Anthropic to judge papers, and to OpenAI only if you choose OpenAI embeddings.",
   },
   {
-    q: "Where does my research context go?",
-    a: "It is stored in the database of the server you connect to. That server sends it to Anthropic to compare papers with it, and to OpenAI if the operator chose OpenAI embeddings. With local Ollama, embeddings stay on the server.",
-  },
-  {
-    q: "Which sources does it watch?",
-    a: "PubMed, arXiv, bioRxiv, medRxiv, and OpenAlex. You choose the categories and search terms that cover your field.",
-  },
-  {
-    q: "Can I leave?",
-    a: "Yes. Export your workspace as a ZIP, and your saved papers as CSL-JSON or Markdown. The code is open, so you can move to a server of your own.",
+    q: "Is it finished?",
+    a: "Version 0.2.0 is an early version. There are no ready-made downloads yet, so the commands above build it on your computer.",
   },
 ];
 
@@ -266,45 +207,45 @@ function ArchitectureDiagram() {
     <figure className="lp-diagram">
       <div className="lp-diagram-row">
         <div className="lp-node">
-          <h3>Academic sources</h3>
+          <h3>Paper sources</h3>
           <p>PubMed, arXiv, bioRxiv, medRxiv, and OpenAlex</p>
         </div>
         <Flow>New papers</Flow>
         <div className="lp-node lp-node-server">
-          <h3>baskr Server</h3>
-          <p>Runs in Docker on your computer, a lab machine, or a VPS</p>
-          <dl>
-            {SERVER_PARTS.map(([part, role]) => (
-              <div key={part}>
-                <dt>{part}</dt>
-                <dd>{role}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <Flow both>Your context and your feed</Flow>
-        <div className="lp-node">
-          <h3>baskr Clients</h3>
-          <dl>
-            <div>
-              <dt>Desktop app</dt>
-              <dd>Windows, macOS, and Linux. Tokens are encrypted with the OS keychain.</dd>
-            </div>
-            <div>
-              <dt>Browser web client</dt>
-              <dd>Nothing to install.</dd>
-            </div>
-          </dl>
-          <p className="lp-node-foot">
-            A <code>baskr://connect</code> link opens the app with the server filled in.
+          <h3>Your baskr Server</h3>
+          <p>
+            Runs in Docker on your computer, a lab machine, or a rented server.
+            It does the reading and stores your notes and feed.
           </p>
+        </div>
+        <Flow both>Notes and feed</Flow>
+        <div className="lp-node">
+          <h3>Your clients</h3>
+          <p>The desktop app for Windows, macOS, and Linux, or a web browser</p>
         </div>
       </div>
       <figcaption>
-        The server fetches each paper once for everyone on it. Each workspace
-        sees only its own context and feed.
+        One server is enough for a whole lab. Everyone gets a separate workspace.
       </figcaption>
     </figure>
+  );
+}
+
+function SetupStep({ title, children, guide, command }: {
+  title: string;
+  children: ReactNode;
+  guide?: { href: string; name: string };
+  command?: ReactNode;
+}) {
+  return (
+    <li>
+      <div>
+        <h3>{title}</h3>
+        <p>{children}</p>
+        {guide && <p><a href={guide.href}>{guide.name}</a></p>}
+      </div>
+      {command}
+    </li>
   );
 }
 
@@ -331,9 +272,8 @@ export default function Landing() {
             <span>baskr</span>
           </a>
           <nav aria-label="Site">
-            <a href="#architecture">Architecture</a>
             <a href="#how">How it works</a>
-            <a href="#self-host">Install</a>
+            <a href="#self-host">Set up</a>
             <a href={REPO_URL}>GitHub</a>
             <a href={SIGN_IN_HASH}>Sign in</a>
           </nav>
@@ -344,20 +284,19 @@ export default function Landing() {
         <section className="lp-hero">
           <h1>New papers, read against your questions.</h1>
           <p className="lp-tagline">
-            baskr is an open-source server–client literature monitor. Run a
-            baskr Server for yourself or your lab, and connect from the desktop
-            app or any web browser. When a paper answers, extends, or
-            contradicts your work, it tells you why.
+            baskr is an open-source literature monitor that you run yourself.
+            It checks new papers against your own notes, and tells you which
+            ones matter to your work and why.
           </p>
           <div className="lp-actions">
-            <a className="lp-button lp-primary" href={CONNECT_HASH}>
-              Connect to a server
+            <a className="lp-button lp-primary" href={REPO_URL}>
+              Get baskr on GitHub
             </a>
             <a className="lp-button" href="#self-host">
-              Install server &amp; client
+              See how to set it up
             </a>
-            <a className="lp-link" href={REPO_URL}>
-              Read the source
+            <a className="lp-link" href={CONNECT_HASH}>
+              Connect to a server
             </a>
           </div>
         </section>
@@ -387,123 +326,60 @@ export default function Landing() {
           </ol>
         </section>
 
-        <ul className="lp-points">
-          {POINTS.map(([name, detail]) => (
-            <li key={name}>
-              <span className="lp-eyebrow">{name}</span>
-              <span>{detail}</span>
-            </li>
-          ))}
-        </ul>
-
-        <section className="lp-section" id="architecture" aria-labelledby="lp-architecture">
-          <h2 id="lp-architecture">One server, any client.</h2>
-          <p className="lp-lede">
-            The server does the reading and keeps your data. Clients are how
-            you look at it, from as many devices as you like.
-          </p>
-          <ArchitectureDiagram />
-        </section>
-
         <section className="lp-section" id="how" aria-labelledby="lp-how">
-          <h2 id="lp-how">It only watches.</h2>
+          <h2 id="lp-how">How it works</h2>
           <ol className="lp-steps">
             {STEPS.map((step, index) => (
               <li key={step.title}>
-                <span className="lp-eyebrow">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
+                <span className="lp-eyebrow">{index + 1}</span>
                 <h3>{step.title}</h3>
                 <p>{step.body}</p>
               </li>
             ))}
           </ol>
-        </section>
-
-        <section className="lp-section" aria-labelledby="lp-labels">
-          <h2 id="lp-labels">Three reasons to interrupt you.</h2>
-          <dl className="lp-labels">
-            {LABELS.map(([name, meaning]) => (
-              <div key={name}>
-                <dt>
-                  <Relation label={name} />
-                </dt>
-                <dd>{meaning}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="lp-aside">
-            Everything else is background, and stays out of your feed.
-          </p>
+          <ArchitectureDiagram />
         </section>
 
         <section className="lp-section" id="self-host" aria-labelledby="lp-host">
           {/* A second address for this section, for links that say "install". */}
           <span id="install" />
-          <h2 id="lp-host">Install the server, then connect your client.</h2>
-
-          <div className="lp-install-step">
-            <h3>Get the code</h3>
-            <p>
-              Do this once on each computer, for the server, a client, or both.
-              Run the commands below in the new folder.
-            </p>
-            <InstallBlock name="Download" commands={GET_CODE} />
-          </div>
-
-          <div className="lp-install-step">
-            <h3>Step 1. Install a baskr Server</h3>
-            <p>
-              You need Docker, Python 3.11 or newer, and an Anthropic API key.
-              Skip this step if your lab already runs a server.
-            </p>
-            <InstallBlock name="Server" commands={SERVER_INSTALL} />
-            <p>
-              This opens a guided five-step Setup Wizard. It keeps PostgreSQL
-              and Redis on a private Docker network, can turn on automatic HTTPS
-              with Caddy on a dedicated proxy network, and finishes with a
-              one-click <code>baskr://connect</code> link. On a headless VPS,
-              use <code>--cli</code> or <code>--non-interactive</code>.{" "}
-              <a href={SERVER_INSTALLER_DOC_URL}>All server options</a>
-            </p>
-          </div>
-
-          <div className="lp-install-step">
-            <h3>Step 2. Install the baskr Client</h3>
-            <p>
-              You need Node.js 22.12 or newer. To install nothing, open{" "}
-              <a href={CONNECT_HASH}>the connect page</a> in your browser. The
-              server has to allow this site's address first.
-            </p>
-            <InstallBlock name="Client" commands={CLIENT_INSTALL} />
-            <p>
-              Native installers (<code>.exe</code>, <code>.dmg</code>,{" "}
-              <code>.AppImage</code>, and <code>.deb</code>) are built on GitHub
-              for every release tag. On Windows, the local web client starts
-              with <code>install-web-client.cmd</code>.{" "}
-              <a href={CLIENT_INSTALLER_DOC_URL}>All client options</a>
-            </p>
-          </div>
-
-          <h3 className="lp-guides-title">Setup guides with screenshots</h3>
-          <ul className="lp-guides">
-            {GUIDES.map((guide) => (
-              <li key={guide.href}>
-                <a href={guide.href}>{guide.title}</a>
-                <p>{guide.body}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="lp-aside">
-            <a href={INSTALL_DOC_URL}>Install guide</a>
-            <span aria-hidden="true"> · </span>
-            <a href={LICENSE_URL}>AGPL-3.0</a>
-            <span aria-hidden="true"> · </span>
-            <a href={CONTRIBUTING_URL}>Contribute</a>
-          </p>
+          <h2 id="lp-host">Set it up</h2>
+          <ol className="lp-setup">
+            <SetupStep
+              title="1. Get the code"
+              command={<InstallBlock name="Download" commands={GET_CODE} />}
+            >
+              Or download it from <a href={REPO_URL}>GitHub</a>. Run the next
+              commands in the new folder.
+            </SetupStep>
+            <SetupStep
+              title="2. Install the server"
+              guide={{ href: SERVER_GUIDE_URL, name: "Server guide with screenshots" }}
+              command={<InstallBlock name="Server" commands={SERVER_INSTALL} />}
+            >
+              A setup wizard opens in your browser. You need Docker, Python 3.11
+              or newer, and an Anthropic API key. Skip this step if your lab
+              already has a server.
+            </SetupStep>
+            <SetupStep
+              title="3. Install the desktop app"
+              guide={{ href: CLIENT_GUIDE_URL, name: "Client guide with screenshots" }}
+              command={<InstallBlock name="Client" commands={CLIENT_INSTALL} />}
+            >
+              You need Node.js 22.12 or newer. The guide also covers using a web
+              browser instead.
+            </SetupStep>
+            <SetupStep
+              title="4. Connect"
+              guide={{ href: CONNECT_GUIDE_URL, name: "Connection guide with screenshots" }}
+            >
+              Open the <code>baskr://connect</code> link that the wizard gives
+              you, name your workspace, and save your access token.
+            </SetupStep>
+          </ol>
         </section>
 
-        <section className="lp-section" aria-labelledby="lp-questions">
+        <section className="lp-section lp-last" aria-labelledby="lp-questions">
           <h2 id="lp-questions">Questions</h2>
           <dl className="lp-faq">
             {QUESTIONS.map(({ q, a }) => (
@@ -514,26 +390,13 @@ export default function Landing() {
             ))}
           </dl>
         </section>
-
-        <section className="lp-section lp-close" aria-labelledby="lp-close">
-          <h2 id="lp-close">Stop searching for what you would have missed.</h2>
-          <div className="lp-actions">
-            <a className="lp-button lp-primary" href={CONNECT_HASH}>
-              Connect to a server
-            </a>
-            <a className="lp-button" href="#self-host">
-              Install server &amp; client
-            </a>
-          </div>
-        </section>
       </main>
 
       <footer className="lp-footer">
         <span>baskr · AGPL-3.0</span>
         <nav aria-label="Footer">
           <a href={REPO_URL}>GitHub</a>
-          <a href={INSTALL_DOC_URL}>Install</a>
-          <a href={CONNECT_GUIDE_URL}>Guides</a>
+          <a href={INSTALL_DOC_URL}>Install reference</a>
           <a href={SECURITY_URL}>Security</a>
           <a href={LICENSE_URL}>Licence</a>
           <InstanceLinks />
